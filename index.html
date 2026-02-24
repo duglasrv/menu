@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MenuJSON Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.prod.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0d0d12;--surface:#13131a;--card:#1a1a23;--card2:#20202b;--card3:#252530;
+  --border:#26263a;--border2:#33334a;--text:#e6e6f0;--muted:#5a5a72;--muted2:#8888a0;
+  --l1:#ff8c42;--l1b:rgba(255,140,66,.12);--l2:#4f9ef8;--l2b:rgba(79,158,248,.12);
+  --l3:#3ddb7a;--l3b:rgba(61,219,122,.12);
+  --danger:#f05252;--dangerb:rgba(240,82,82,.12);
+}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+.hdr{
+  position:sticky;top:0;z-index:300;height:56px;
+  background:rgba(13,13,18,.95);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:12px;
+}
+.logo{font-size:18px;font-weight:800;letter-spacing:-.5px;white-space:nowrap}
+.logo em{color:var(--l1);font-style:normal}
+.logo small{color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:10px;margin-left:8px}
+.hdr-space{flex:1}
+.hdr-actions{display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;transition:all .15s;white-space:nowrap}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-xs{padding:3px 8px;font-size:11px;border-radius:6px}
+.btn svg{width:13px;height:13px;flex-shrink:0}
+.btn-ghost{background:transparent;color:var(--muted2);border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--text);background:var(--card2)}
+.btn-primary{background:var(--l1);color:#000}
+.btn-primary:hover{filter:brightness(1.12)}
+.btn-surface{background:var(--card);color:var(--text);border:1px solid var(--border2)}
+.btn-surface:hover{background:var(--card2)}
+.btn-export{background:var(--l2b);color:var(--l2);border:1px solid rgba(79,158,248,.25)}
+.btn-export:hover{background:rgba(79,158,248,.2)}
+.btn-export2{background:var(--l3b);color:var(--l3);border:1px solid rgba(61,219,122,.25)}
+.btn-export2:hover{background:rgba(61,219,122,.2)}
+.btn-danger-xs{background:var(--dangerb);color:var(--danger);border:1px solid rgba(240,82,82,.2)}
+.btn-danger-xs:hover{background:rgba(240,82,82,.2)}
+.btn-add{background:var(--l3b);color:var(--l3);border:1px solid rgba(61,219,122,.2)}
+.btn-add:hover{background:rgba(61,219,122,.2)}
+
+.layout{display:flex;min-height:calc(100vh - 56px)}
+.sidebar{width:200px;flex-shrink:0;border-right:1px solid var(--border);padding:18px 12px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.stat-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:3px}
+.stat-val{font-size:28px;font-weight:800;line-height:1}
+.c1{color:var(--l1)}.c2{color:var(--l2)}.c3{color:var(--l3)}
+.sdiv{border:none;border-top:1px solid var(--border);margin:4px 0}
+.legend-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted2);padding:4px 0}
+.ldot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.sidebar-action{display:flex;flex-direction:column;gap:6px}
+.sidebar-action .btn{justify-content:center;width:100%}
+
+.main{flex:1;padding:22px;min-width:0}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:14px;text-align:center}
+.empty-ico{font-size:52px;opacity:.2}
+.empty h2{font-size:20px;font-weight:800}
+.empty p{color:var(--muted2);font-size:13px;line-height:1.7;max-width:260px}
+.dropzone{border:2px dashed var(--border2);border-radius:14px;padding:28px 24px;margin-top:14px;cursor:pointer;transition:all .2s;color:var(--muted);font-size:13px;font-weight:600;display:block}
+.dropzone:hover,.dropzone.over{border-color:var(--l1);color:var(--l1);background:var(--l1b)}
+.hidden-input{display:none}
+
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.search-box{flex:1;max-width:280px;background:var(--card);border:1px solid var(--border2);border-radius:8px;display:flex;align-items:center;gap:7px;padding:7px 12px}
+.search-box svg{color:var(--muted);flex-shrink:0;width:13px;height:13px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;width:100%}
+.search-box input::placeholder{color:var(--muted)}
+.count-badge{font-family:'IBM Plex Mono',monospace;font-size:10px;background:var(--card2);border:1px solid var(--border2);border-radius:6px;padding:3px 8px;color:var(--muted2)}
+
+.l1-list{display:flex;flex-direction:column;gap:8px}
+.l1-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.l1-wrap:hover{border-color:var(--border2)}
+.l1-wrap.hidden-item{opacity:.4}
+
+.item-row{display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:default}
+.drag-handle{color:var(--muted);cursor:grab;flex-shrink:0;display:flex;align-items:center}
+.drag-handle:active{cursor:grabbing}
+.drag-handle svg{width:14px;height:14px}
+.item-badge{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:500;border-radius:4px;padding:2px 6px;flex-shrink:0;border:1px solid}
+.badge-l1{background:var(--l1b);color:var(--l1);border-color:rgba(255,140,66,.25)}
+.badge-l2{background:var(--l2b);color:var(--l2);border-color:rgba(79,158,248,.25)}
+.badge-l3{background:var(--l3b);color:var(--l3);border-color:rgba(61,219,122,.25)}
+.item-name{font-size:14px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-slug{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.item-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.toggle-vis{background:none;border:none;cursor:pointer;color:var(--muted);transition:color .15s;display:flex;align-items:center;padding:3px}
+.toggle-vis:hover{color:var(--text)}
+.toggle-expand{background:none;border:none;cursor:pointer;color:var(--muted2);display:flex;align-items:center;padding:4px 6px;border-radius:6px;transition:all .15s}
+.toggle-expand:hover{background:var(--card2);color:var(--text)}
+.toggle-expand svg{width:14px;height:14px;transition:transform .2s}
+.toggle-expand.open svg{transform:rotate(90deg)}
+.order-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-right:2px}
+
+.l2-container{border-top:1px solid var(--border);padding:8px 10px 10px}
+.l2-list{display:flex;flex-direction:column;gap:5px}
+.l2-wrap{background:var(--card2);border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.l2-wrap:hover{border-color:var(--border2)}
+.l2-wrap.hidden-item{opacity:.4}
+.l2-item-row{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:default}
+
+.l3-container{border-top:1px solid var(--border);padding:6px 8px 8px}
+.l3-list{display:flex;flex-direction:column;gap:4px}
+.l3-wrap{background:var(--card3);border:1px solid var(--border);border-radius:7px}
+.l3-wrap:hover{border-color:var(--border2)}
+.l3-wrap.hidden-item{opacity:.4}
+.l3-item-row{display:flex;align-items:center;gap:7px;padding:7px 10px;cursor:default}
+
+.add-row{display:flex;padding:6px 10px;gap:8px;margin-top:4px}
+.add-input{flex:1;background:transparent;border:1px solid var(--border2);border-radius:7px;color:var(--text);padding:5px 9px;font-family:'Syne',sans-serif;font-size:12px;outline:none;transition:border-color .15s}
+.add-input:focus{border-color:var(--l3)}
+.add-input::placeholder{color:var(--muted)}
+
+.overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--card);border:1px solid var(--border2);border-radius:16px;width:100%;max-width:480px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+.modal h3{font-size:17px;font-weight:800;margin-bottom:18px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted2);margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:9px 12px;font-family:'IBM Plex Mono',monospace;font-size:12px;outline:none;transition:border-color .15s}
+.field input:focus{border-color:var(--l2)}
+.field .slug-hint{font-size:10px;color:var(--muted);margin-top:4px;font-family:'IBM Plex Mono',monospace;word-break:break-all}
+.field-inline{display:flex;align-items:center;gap:10px}
+.field-inline label{font-size:12px;color:var(--muted2);cursor:pointer;display:flex;align-items:center;gap:6px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+.toast{position:fixed;bottom:24px;right:24px;z-index:600;background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:12px 18px;font-size:13px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.4);display:flex;align-items:center;gap:8px;animation:toastin .2s ease}
+.toast.success{border-color:rgba(61,219,122,.4);color:var(--l3)}
+.toast.info{border-color:rgba(79,158,248,.4);color:var(--l2)}
+@keyframes toastin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.sortable-ghost{opacity:.3;background:var(--l1b)!important;border-color:var(--l1)!important}
+.sortable-chosen{opacity:.9;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="hdr">
+    <div class="logo"><em>Menu</em>JSON <small>manager v1</small></div>
+    <div class="hdr-space"></div>
+    <div class="hdr-actions">
+      <button class="btn btn-ghost" @click="triggerUpload" v-if="menus.length">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+        Cargar JSON
+      </button>
+      <template v-if="menus.length">
+        <button class="btn btn-export" @click="exportJSON(false)">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+          Exportar JSON
+        </button>
+        <button class="btn btn-export2" @click="exportJSON(true)">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V8l-4-4H4zm1 4h3V5.5L11.5 9H5z"/></svg>
+          Minificado
+        </button>
+      </template>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" v-if="menus.length">
+      <div class="stat-card">
+        <div class="stat-lbl">Categorías</div>
+        <div class="stat-val c1">{{ menus.length }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Sub-categorías</div>
+        <div class="stat-val c2">{{ countL2 }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-lbl">Items L3</div>
+        <div class="stat-val c3">{{ countL3 }}</div>
+      </div>
+      <hr class="sdiv"/>
+      <div class="legend-row"><div class="ldot" style="background:var(--l1)"></div>Nivel 1 – Categoría</div>
+      <div class="legend-row"><div class="ldot" style="background:var(--l2)"></div>Nivel 2 – Sub-cat.</div>
+      <div class="legend-row"><div class="ldot" style="background:var(--l3)"></div>Nivel 3 – Item</div>
+      <hr class="sdiv"/>
+      <div class="sidebar-action">
+        <button class="btn btn-ghost btn-sm" @click="expandAll">▾ Expandir todo</button>
+        <button class="btn btn-ghost btn-sm" @click="collapseAll">▸ Colapsar todo</button>
+        <button class="btn btn-add btn-sm" @click="addL1">+ Categoría L1</button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- EMPTY STATE -->
+      <div class="empty" v-if="!menus.length">
+        <div class="empty-ico">📂</div>
+        <h2>Sin datos cargados</h2>
+        <p>Sube tu archivo JSON con la estructura de menú para empezar a editar y reordenar.</p>
+        <label class="dropzone" :class="{over:dragging}"
+          @dragover.prevent="dragging=true"
+          @dragleave="dragging=false"
+          @drop.prevent="onDrop">
+          <input type="file" accept=".json" class="hidden-input" ref="fileInput" @change="onFileChange"/>
+          📎 Arrastra tu JSON aquí &nbsp;·&nbsp; o click para seleccionar
+        </label>
+      </div>
+
+      <!-- TOOLBAR -->
+      <div class="toolbar" v-if="menus.length">
+        <div class="search-box">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+          <input v-model="search" placeholder="Buscar por nombre..."/>
+        </div>
+        <span class="count-badge">{{ filteredMenus.length }} / {{ menus.length }}</span>
+        <div style="flex:1"></div>
+        <label style="cursor:pointer">
+          <input type="file" accept=".json" class="hidden-input" ref="fileInput" @change="onFileChange"/>
+          <span class="btn btn-ghost btn-sm" @click="triggerUpload">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+            Cargar otro JSON
+          </span>
+        </label>
+      </div>
+
+      <!-- LEVEL 1 LIST -->
+      <div class="l1-list" ref="l1ListEl" v-if="menus.length">
+        <div
+          v-for="(item, i) in filteredMenus"
+          :key="item._uid"
+          class="l1-wrap"
+          :class="{'hidden-item': !item.display}"
+          :data-uid="item._uid"
+        >
+          <!-- L1 row -->
+          <div class="item-row">
+            <span class="drag-handle l1-handle">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"/></svg>
+            </span>
+            <span class="item-badge badge-l1">L1</span>
+            <span class="item-name" :title="item.name">{{ item.name }}</span>
+            <span class="item-slug" :title="item.slug">{{ item.slug }}</span>
+            <div class="item-actions">
+              <span class="order-tag">#{{ item.order }}</span>
+              <button class="btn btn-xs btn-surface" @click="openEdit(item,'l1')">✏️ Editar</button>
+              <button class="btn btn-xs btn-danger-xs" @click="removeL1(i)" title="Eliminar">✕</button>
+              <button class="toggle-vis" @click="toggleVis(item)" :title="item.display?'Ocultar':'Mostrar'">
+                <span v-if="item.display">👁</span><span v-else style="opacity:.5">🚫</span>
+              </button>
+              <button class="toggle-expand" :class="{open: item._open}" @click="toggleL1(item)" v-if="item.menu && item.menu.length">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+              </button>
+              <span v-else style="width:26px;display:inline-block"></span>
+            </div>
+          </div>
+
+          <!-- L2 container -->
+          <div class="l2-container" v-show="item._open">
+            <div :ref="el => registerL2(el, item._uid)" class="l2-list">
+              <div
+                v-for="(sub, j) in item.menu"
+                :key="sub._uid"
+                class="l2-wrap"
+                :class="{'hidden-item': !sub.display}"
+                :data-uid="sub._uid"
+              >
+                <!-- L2 row -->
+                <div class="l2-item-row">
+                  <span class="drag-handle l2-handle">
+                    <svg viewBox="0 0 20 20" fill="currentColor" style="width:12px;height:12px"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"/></svg>
+                  </span>
+                  <span class="item-badge badge-l2">L2</span>
+                  <span class="item-name" :title="sub.name" style="font-size:13px">{{ sub.name }}</span>
+                  <span class="item-slug" :title="sub.slug" style="font-size:10px">{{ sub.slug }}</span>
+                  <div class="item-actions">
+                    <span class="order-tag">#{{ sub.order }}</span>
+                    <button class="btn btn-xs btn-surface" @click="openEdit(sub,'l2')">✏️ Editar</button>
+                    <button class="btn btn-xs btn-danger-xs" @click="removeL2(item, j)">✕</button>
+                    <button class="toggle-vis" @click="toggleVis(sub)">
+                      <span v-if="sub.display">👁</span><span v-else style="opacity:.5">🚫</span>
+                    </button>
+                    <button class="toggle-expand" :class="{open: sub._open}" @click="toggleL2(sub)" v-if="sub.menu && sub.menu.length">
+                      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+                    </button>
+                    <span v-else style="width:26px;display:inline-block"></span>
+                  </div>
+                </div>
+
+                <!-- L3 container -->
+                <div class="l3-container" v-show="sub._open">
+                  <div :ref="el => registerL3(el, sub._uid)" class="l3-list">
+                    <div
+                      v-for="(leaf, k) in sub.menu"
+                      :key="leaf._uid"
+                      class="l3-wrap"
+                      :class="{'hidden-item': !leaf.display}"
+                      :data-uid="leaf._uid"
+                    >
+                      <div class="l3-item-row">
+                        <span class="drag-handle l3-handle">
+                          <svg viewBox="0 0 20 20" fill="currentColor" style="width:11px;height:11px"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"/></svg>
+                        </span>
+                        <span class="item-badge badge-l3">L3</span>
+                        <span class="item-name" :title="leaf.name" style="font-size:12px">{{ leaf.name }}</span>
+                        <span class="item-slug" :title="leaf.slug" style="font-size:9px">{{ leaf.slug }}</span>
+                        <div class="item-actions">
+                          <span class="order-tag">#{{ leaf.order }}</span>
+                          <button class="btn btn-xs btn-surface" @click="openEdit(leaf,'l3')">✏️ Editar</button>
+                          <button class="btn btn-xs btn-danger-xs" @click="removeL3(sub, k)">✕</button>
+                          <button class="toggle-vis" @click="toggleVis(leaf)">
+                            <span v-if="leaf.display">👁</span><span v-else style="opacity:.5">🚫</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- add L3 -->
+                  <div class="add-row">
+                    <input class="add-input" v-model="sub._newName" placeholder="+ Nombre nuevo item L3..." @keyup.enter="addL3(sub)"/>
+                    <button class="btn btn-xs btn-add" @click="addL3(sub)">+ Agregar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- add L2 -->
+            <div class="add-row">
+              <input class="add-input" v-model="item._newName" placeholder="+ Nombre nueva sub-categoría L2..." @keyup.enter="addL2(item)"/>
+              <button class="btn btn-xs btn-add" @click="addL2(item)">+ Agregar</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div class="overlay" v-if="editTarget" @click.self="editTarget=null">
+    <div class="modal">
+      <h3>
+        Editar
+        <span :style="editLevel==='l1'?'color:var(--l1)':editLevel==='l2'?'color:var(--l2)':'color:var(--l3)'">
+          {{ editLevel === 'l1' ? 'Categoría' : editLevel === 'l2' ? 'Sub-categoría' : 'Item' }}
+        </span>
+      </h3>
+      <div class="field">
+        <label>Nombre</label>
+        <input v-model="editForm.name" type="text" placeholder="Nombre del menú..." autofocus/>
+      </div>
+      <div class="field">
+        <label>Slug / URL</label>
+        <input v-model="editForm.slug" type="text" placeholder="/ruta/del/menu"/>
+        <div class="slug-hint">{{ editForm.slug }}</div>
+      </div>
+      <div class="field">
+        <label>Slug Root</label>
+        <input v-model="editForm.slugRoot" type="text" placeholder="slug-root"/>
+      </div>
+      <div class="field">
+        <label>Slug Relative</label>
+        <input v-model="editForm.slugRelative" type="text" placeholder="/relativa"/>
+      </div>
+      <div class="field">
+        <label>Order</label>
+        <input v-model.number="editForm.order" type="number" min="1" style="max-width:100px"/>
+      </div>
+      <div class="field field-inline">
+        <label>
+          <input type="checkbox" v-model="editForm.display" style="accent-color:var(--l3);cursor:pointer;width:auto"/>
+          Visible en menú {{ editForm.display ? '✅' : '❌' }}
+        </label>
+        <label>
+          <input type="checkbox" v-model="editForm.enableSty" style="accent-color:var(--l2);cursor:pointer;width:auto"/>
+          enableSty {{ editForm.enableSty ? '✅' : '❌' }}
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" @click="editTarget=null">Cancelar</button>
+        <button class="btn btn-primary" @click="saveEdit">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <transition name="toast-fade">
+    <div class="toast" :class="toast.type" v-if="toast.show">{{ toast.msg }}</div>
+  </transition>
+
+</div>
+
+<script>
+const { createApp, ref, reactive, computed, nextTick } = Vue;
+
+createApp({
+  setup() {
+    const menus     = ref([]);
+    const search    = ref('');
+    const dragging  = ref(false);
+    const fileInput = ref(null);
+    const l1ListEl  = ref(null);
+    const editTarget = ref(null);
+    const editLevel  = ref('l1');
+    const editForm   = reactive({ name:'', slug:'', slugRoot:'', slugRelative:'', order:1, display:true, enableSty:true });
+    const toast      = reactive({ show:false, msg:'', type:'success' });
+
+    let uidC = 0;
+    const mkUid = () => '_u' + (++uidC);
+
+    // sortable instances
+    let sortL1 = null;
+    const sortL2 = {};
+    const sortL3 = {};
+
+    // ── computed ──
+    const countL2 = computed(() => menus.value.reduce((a,m)=>a+(m.menu?m.menu.length:0),0));
+    const countL3 = computed(() => menus.value.reduce((a,m)=>a+(m.menu?m.menu.reduce((b,s)=>b+(s.menu?s.menu.length:0),0):0),0));
+    const filteredMenus = computed(() => {
+      const q = search.value.trim().toLowerCase();
+      if (!q) return menus.value;
+      return menus.value.filter(m =>
+        m.name.toLowerCase().includes(q) ||
+        (m.menu && m.menu.some(s => s.name.toLowerCase().includes(q) ||
+          (s.menu && s.menu.some(l => l.name.toLowerCase().includes(q)))))
+      );
+    });
+
+    // ── meta ──
+    function hydrate(node) {
+      node._uid = mkUid();
+      node._open = false;
+      node._newName = '';
+      if (node.menu && Array.isArray(node.menu)) node.menu.forEach(hydrate);
+      return node;
+    }
+
+    // ── load ──
+    function loadJSON(raw) {
+      try {
+        const data = JSON.parse(raw);
+        const arr  = Array.isArray(data) ? data : (data.menus || []);
+        menus.value = arr.map(hydrate);
+        nextTick(initL1Sortable);
+        showToast('✅ JSON cargado · ' + arr.length + ' categorías', 'success');
+      } catch(e) { showToast('❌ Error al parsear el JSON', 'info'); }
+    }
+
+    function triggerUpload() { fileInput.value && fileInput.value.click(); }
+    function onFileChange(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => loadJSON(ev.target.result);
+      r.readAsText(f); e.target.value = '';
+    }
+    function onDrop(e) {
+      dragging.value = false;
+      const f = e.dataTransfer.files[0];
+      if (!f || !f.name.endsWith('.json')) return showToast('Solo archivos .json', 'info');
+      const r = new FileReader();
+      r.onload = ev => loadJSON(ev.target.result);
+      r.readAsText(f);
+    }
+
+    // ── sortable L1 ──
+    function initL1Sortable() {
+      if (sortL1) { sortL1.destroy(); sortL1 = null; }
+      if (!l1ListEl.value) return;
+      sortL1 = new Sortable(l1ListEl.value, {
+        handle: '.l1-handle', animation: 160,
+        ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen',
+        onEnd(evt) {
+          const arr = menus.value;
+          arr.splice(evt.newIndex, 0, arr.splice(evt.oldIndex, 1)[0]);
+          reorder(arr);
+        }
+      });
+    }
+
+    function registerL2(el, puid) {
+      if (!el) return;
+      if (sortL2[puid]) { sortL2[puid].destroy(); delete sortL2[puid]; }
+      const parent = menus.value.find(m => m._uid === puid);
+      if (!parent || !parent.menu) return;
+      sortL2[puid] = new Sortable(el, {
+        handle: '.l2-handle', animation: 140,
+        ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen',
+        onEnd(evt) {
+          parent.menu.splice(evt.newIndex, 0, parent.menu.splice(evt.oldIndex, 1)[0]);
+          reorder(parent.menu);
+        }
+      });
+    }
+
+    function registerL3(el, puid) {
+      if (!el) return;
+      if (sortL3[puid]) { sortL3[puid].destroy(); delete sortL3[puid]; }
+      let parentSub = null;
+      for (const m of menus.value) {
+        if (!m.menu) continue;
+        parentSub = m.menu.find(s => s._uid === puid);
+        if (parentSub) break;
+      }
+      if (!parentSub || !parentSub.menu) return;
+      sortL3[puid] = new Sortable(el, {
+        handle: '.l3-handle', animation: 120,
+        ghostClass: 'sortable-ghost', chosenClass: 'sortable-chosen',
+        onEnd(evt) {
+          parentSub.menu.splice(evt.newIndex, 0, parentSub.menu.splice(evt.oldIndex, 1)[0]);
+          reorder(parentSub.menu);
+        }
+      });
+    }
+
+    function reorder(arr) { arr.forEach((x,i) => x.order = i+1); }
+
+    // ── toggle open ──
+    function toggleL1(item) {
+      item._open = !item._open;
+      if (item._open) nextTick(() => registerL2(document.querySelector(`[data-uid="${item._uid}"] .l2-list`), item._uid));
+    }
+    function toggleL2(sub) {
+      sub._open = !sub._open;
+      if (sub._open) nextTick(() => registerL3(document.querySelector(`[data-uid="${sub._uid}"] .l3-list`), sub._uid));
+    }
+
+    // ── visibility ──
+    function toggleVis(item) { item.display = !item.display; }
+
+    // ── expand / collapse ──
+    function expandAll() {
+      menus.value.forEach(m => {
+        m._open = true;
+        if (m.menu) m.menu.forEach(s => { s._open = true; });
+      });
+      nextTick(() => {
+        initL1Sortable();
+        menus.value.forEach(m => {
+          if (m.menu) {
+            const el = document.querySelector(`[data-uid="${m._uid}"] .l2-list`);
+            if (el) registerL2(el, m._uid);
+            m.menu.forEach(s => {
+              if (s.menu) {
+                const el3 = document.querySelector(`[data-uid="${s._uid}"] .l3-list`);
+                if (el3) registerL3(el3, s._uid);
+              }
+            });
+          }
+        });
+      });
+    }
+    function collapseAll() {
+      menus.value.forEach(m => { m._open = false; if (m.menu) m.menu.forEach(s => { s._open = false; }); });
+    }
+
+    // ── add ──
+    function addL1() {
+      const n = hydrate({ id:'new_'+mkUid(), name:'Nueva Categoría', icon:'', slug:'/nueva-categoria', styles:'', display:true, enableSty:true, order:menus.value.length+1, slugRoot:null, slugRelative:null, menu:[], __typename:'Menu' });
+      menus.value.push(n);
+      nextTick(initL1Sortable);
+      showToast('Categoría L1 agregada', 'success');
+    }
+    function addL2(parent) {
+      const name = parent._newName.trim(); if (!name) return;
+      if (!parent.menu) parent.menu = [];
+      parent.menu.push(hydrate({ id:'new_'+mkUid(), name, icon:'', slug:'/nueva-sub', styles:'', display:true, enableSty:true, order:parent.menu.length+1, slugRoot:'nueva-sub', slugRelative:'/nueva-sub', menu:[], __typename:'Menu' }));
+      parent._newName = ''; parent._open = true;
+      showToast('Sub-categoría L2 agregada', 'success');
+    }
+    function addL3(parent) {
+      const name = parent._newName.trim(); if (!name) return;
+      if (!parent.menu) parent.menu = [];
+      parent.menu.push(hydrate({ id:'new_'+mkUid(), name, icon:'', slug:'/nuevo-item', styles:'', display:true, enableSty:true, order:parent.menu.length+1, slugRoot:'nuevo-item', slugRelative:'/nuevo-item', __typename:'Menu' }));
+      parent._newName = ''; parent._open = true;
+      showToast('Item L3 agregado', 'success');
+    }
+
+    // ── remove ──
+    function removeL1(i) { if (confirm('¿Eliminar esta categoría y todo su contenido?')) { menus.value.splice(i,1); reorder(menus.value); showToast('Categoría eliminada', 'info'); } }
+    function removeL2(parent, j) { if (confirm('¿Eliminar esta sub-categoría?')) { parent.menu.splice(j,1); reorder(parent.menu); showToast('Sub-categoría eliminada', 'info'); } }
+    function removeL3(parent, k) { parent.menu.splice(k,1); reorder(parent.menu); showToast('Item eliminado', 'info'); }
+
+    // ── edit modal ──
+    function openEdit(item, level) {
+      editTarget.value = item; editLevel.value = level;
+      Object.assign(editForm, { name:item.name, slug:item.slug, slugRoot:item.slugRoot||'', slugRelative:item.slugRelative||'', order:item.order, display:item.display, enableSty:!!item.enableSty });
+    }
+    function saveEdit() {
+      Object.assign(editTarget.value, { name:editForm.name, slug:editForm.slug, slugRoot:editForm.slugRoot||null, slugRelative:editForm.slugRelative||null, order:editForm.order, display:editForm.display, enableSty:editForm.enableSty });
+      editTarget.value = null; showToast('Cambios guardados ✓', 'success');
+    }
+
+    // ── export ──
+    function clean(node) {
+      const out = {};
+      ['id','name','icon','slug','styles','display','enableSty','order','slugRoot','slugRelative','__typename'].forEach(k => { if (k in node) out[k] = node[k]; });
+      if (node.menu && Array.isArray(node.menu)) out.menu = node.menu.map(clean);
+      else if ('menu' in node) out.menu = node.menu;
+      return out;
+    }
+    function exportJSON(minify) {
+      const payload = { menus: menus.value.map(clean) };
+      const str  = minify ? JSON.stringify(payload) : JSON.stringify(payload, null, 2);
+      const blob = new Blob([str], { type:'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url; a.download = minify ? 'menus.min.json' : 'menus.json'; a.click();
+      URL.revokeObjectURL(url);
+      showToast(minify ? '📦 JSON minificado descargado' : '📄 JSON formateado descargado', 'success');
+    }
+
+    // ── toast ──
+    let toastT = null;
+    function showToast(msg, type='success') {
+      Object.assign(toast, { msg, type, show:true });
+      clearTimeout(toastT); toastT = setTimeout(() => { toast.show = false; }, 2600);
+    }
+
+    return {
+      menus, search, dragging, fileInput, l1ListEl, editTarget, editLevel, editForm, toast,
+      filteredMenus, countL2, countL3,
+      triggerUpload, onFileChange, onDrop, toggleVis, expandAll, collapseAll,
+      toggleL1, toggleL2, registerL2, registerL3,
+      addL1, addL2, addL3, removeL1, removeL2, removeL3,
+      openEdit, saveEdit, exportJSON
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
